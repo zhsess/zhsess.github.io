@@ -121,7 +121,7 @@
           <li><a href="#hero" class="nav-link scrollto active"><i class="bx bx-home"></i> <span>Home</span></a></li>
           <li><a href="#about" class="nav-link scrollto"><i class="bx bx-user"></i> <span>About</span></a></li>
           <li><a href="#resume" class="nav-link scrollto"><i class="bx bx-file-blank"></i> <span>Resume</span></a></li>
-          <li><a href="#projects" class="nav-link scrollto"><i class="bx bx-grid-alt"></i> <span>Projects</span></a></li>
+          <li><a href="#projects" class="nav-link scrollto"><i class="bx bx-grid-alt"></i> <span>Research</span></a></li>
           <li><a href="#publication" class="nav-link scrollto"><i class="bx bx-book-content"></i>
               <span>Publications</span></a></li>
           <li><a href="#photos" class="nav-link scrollto"><i class="bx bx-images"></i> <span>Photos</span></a></li>
@@ -317,9 +317,10 @@
       <div class="container">
 
         <div class="section-title">
-          <h2>Projects</h2>
+          <h2>Research</h2>
         </div>
 
+        <!-- Project items (commented out; restore by removing this comment wrapper)
         <div class="row project-item align-items-center" data-aos="fade-up">
           <div class="col-lg-5">
             <img src="assets/img/portfolio/Glacier.webp" class="img-fluid" alt="Figure: Thermal and mechanical dynamics of grounding zone" width="1400" height="1037" loading="lazy" decoding="async">
@@ -357,6 +358,19 @@
           <div class="col-lg-7 content order-lg-1">
             <h3>Megathrust earthquakes in cold mantle wedge corners</h3>
             <p>Giant megathrust earthquakes typically occur above the upper-plate Moho or the 350°C isotherm. However, large earthquakes also occur within the mantle wedge corner (MWC) at 35-55 km depth at cold subduction zones, such as the Kermadec, Japan Trench, and Chilean margins. I investigate the frictional behavior of lawsonite blueschist metagreywacke, potentially found in cold subduction channels, to better understand the control of metamorphic grade on such first-order variations in seismogenic depth. We perform velocity-step experiments on metagreywacke gouge under wide range of confining pressures and temperatures, capturing the unstable friction regime and the brittle-to-flow transition. The constitutive behavior of metagreywacke indicates a potential seismogenic behavior at high temperatures below the Moho. Large megathrust earthquakes in the mantle wedge corner may develop in the lawsonite blueschist metasediment channel of cold subduction slabs.</p>
+          </div>
+        </div>
+        -->
+
+        <div class="mech-graph-wrap" data-aos="fade-up">
+          <p class="mech-graph-sub">I study how physical processes shape very different parts of the Earth.</p>
+          <div id="mech-graph"><canvas aria-label="Graph linking physical mechanisms to observations" role="img"></canvas>
+            <div class="mech-legend" aria-hidden="true">
+              <span><i class="dot obs"></i>Research object</span>
+              <span><i class="dot phys"></i>Mechanism</span>
+              <span><i class="dot meth"></i>Method</span>
+            </div>
+            <div class="mech-hint" aria-hidden="true">Hover to highlight &middot; drag to rearrange</div>
           </div>
         </div>
 
@@ -512,6 +526,7 @@
 
   <!-- Main JS File -->
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/mechanism-graph.js" defer></script>
 
 </body>
 
