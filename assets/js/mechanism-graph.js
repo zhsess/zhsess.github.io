@@ -1,22 +1,22 @@
-/* Observation-centred graph (force-directed layout).
-   Edit MECH_GRAPH below: each observation (research object) lists the physical mechanisms
-   and methods linked to it. Physics and methods only ever connect to observations. */
+/* System-centred graph (force-directed layout).
+   Edit MECH_GRAPH below: each Earth system lists the mechanisms and methods linked to it.
+   Mechanisms and methods only ever connect to systems. */
 (function () {
   var MECH_GRAPH = {
     "Faults & Earthquakes": {
-      physics: ["Friction", "Fluid Flow"],
+      mechanisms: ["Friction", "Fluid Flow"],
       methods: ["Seismic Observation", "Laboratory Experiment", "Numerical Modeling", "Structural Geology"] },
     "Grounding Zones": {
-      physics: ["Anisotropy", "Phase Transition", "Friction", "Fluid Flow"],
+      mechanisms: ["Anisotropy", "Phase Transition", "Friction", "Fluid Flow"],
       methods: ["Seismic Observation", "Numerical Modeling", "Geodetic Observation"] },
     "Subduction Zones": {
-      physics: ["Friction", "Phase Transition"],
+      mechanisms: ["Friction", "Phase Transition"],
       methods: ["Seismic Observation", "Laboratory Experiment", "Numerical Modeling"] },
     "Inner Core": {
-      physics: ["Anisotropy", "Phase Transition"],
+      mechanisms: ["Anisotropy", "Phase Transition"],
       methods: ["Seismic Observation", "Ab Initio Calculation", "Numerical Modeling"] },
     "Landslides": {
-      physics: ["Friction", "Fluid Flow"],
+      mechanisms: ["Friction", "Fluid Flow"],
       methods: ["Seismic Observation", "Geodetic Observation", "Numerical Modeling"] }
   };
 
@@ -24,7 +24,7 @@
   if (!root) return;
   var cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
   var W = 0, H = 0, narrow = false, dpr = 1, nodes = [], links = [], hover = null, drag = null, alpha = 1, visible = false;
-  var P = { rep: 16000, len: 190, obsBoost: 4 };
+  var P = { rep: 16000, len: 190, sysBoost: 4 };
 
   // Layout must not depend on style.css being fresh (stale caches would otherwise
   // let the canvas feed its own size back into layout and grow without bound).
@@ -42,8 +42,8 @@
       return idx[id];
     };
     Object.keys(MECH_GRAPH).forEach(function (o) {
-      var a = add(o, 'obs'), g = MECH_GRAPH[o];
-      [['phys', g.physics], ['meth', g.methods]].forEach(function (t) {
+      var a = add(o, 'sys'), g = MECH_GRAPH[o];
+      [['mech', g.mechanisms], ['meth', g.methods]].forEach(function (t) {
         (t[1] || []).forEach(function (p) { var b = add(p, t[0]); links.push({ a: a, b: b }); a.deg++; b.deg++; });
       });
     });
@@ -64,7 +64,7 @@
       for (j = i + 1; j < N; j++) {
         b = nodes[j]; dx = a.x - b.x; dy = a.y - b.y; d2 = dx * dx + dy * dy;
         if (d2 < 1) { dx = Math.random() - .5; dy = Math.random() - .5; d2 = 1; }
-        d = Math.sqrt(d2); f = P.rep * (a.type === 'obs' && b.type === 'obs' ? P.obsBoost * (narrow ? 2.5 : 1) : 1) / d2 * alpha; dx /= d; dy /= d;
+        d = Math.sqrt(d2); f = P.rep * (a.type === 'sys' && b.type === 'sys' ? P.sysBoost * (narrow ? 2.5 : 1) : 1) / d2 * alpha; dx /= d; dy /= d;
         a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
       }
       a.vx -= a.x * (narrow ? .02 : .004) * alpha; a.vy -= a.y * (narrow ? .003 : .008) * alpha;   // weaker horizontal pull -> wider layout
@@ -95,7 +95,7 @@
 
   function draw() {
     var s = scale(); T.k += (s.k - T.k) * .15; T.cx += (s.cx - T.cx) * .15; T.cy += (s.cy - T.cy) * .15;
-    var cPhys = css('--ctp-blue') || '#89b4fa', cObs = css('--ctp-peach') || '#fab387', cMeth = css('--ctp-green') || '#a6e3a1',
+    var cMech = css('--ctp-blue') || '#89b4fa', cSys = css('--ctp-peach') || '#fab387', cMeth = css('--ctp-green') || '#a6e3a1',
         cText = css('--ctp-text') || '#cdd6f4', cSub = css('--ctp-subtext0') || '#a6adc8', cLine = css('--ctp-overlay0') || '#6c7086';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(T.k, T.k); ctx.translate(-T.cx, -T.cy);
@@ -108,12 +108,12 @@
     var fam = '-apple-system,"Helvetica Neue",Arial,sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     nodes.forEach(function (n) {
-      var dim = nb && nb.indexOf(n) < 0, r = rad(n), o = n.type === 'obs';
-      ctx.globalAlpha = dim ? .2 : 1; ctx.fillStyle = n.type === 'phys' ? cPhys : o ? cObs : cMeth;
+      var dim = nb && nb.indexOf(n) < 0, r = rad(n), sys = n.type === 'sys';
+      ctx.globalAlpha = dim ? .2 : 1; ctx.fillStyle = n.type === 'mech' ? cMech : sys ? cSys : cMeth;
       ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
-      if (narrow && !o && !(nb && !dim)) return;
-      ctx.font = (o ? '600 ' + Math.max(14, 15 / T.k) : Math.max(11, 11.5 / T.k)) + 'px ' + fam;
-      ctx.fillStyle = o ? cText : cSub; ctx.fillText(n.label, n.x, n.y + r + 3);
+      if (narrow && !sys && !(nb && !dim)) return;
+      ctx.font = (sys ? '600 ' + Math.max(14, 15 / T.k) : Math.max(11, 11.5 / T.k)) + 'px ' + fam;
+      ctx.fillStyle = sys ? cText : cSub; ctx.fillText(n.label, n.x, n.y + r + 3);
     });
     ctx.restore(); ctx.globalAlpha = 1;
   }
