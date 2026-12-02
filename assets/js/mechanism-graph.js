@@ -23,8 +23,16 @@
   var root = document.getElementById('mech-graph');
   if (!root) return;
   var cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
-  var W = 0, H = 0, dpr = 1, nodes = [], links = [], hover = null, drag = null, alpha = 1, visible = false;
+  var W = 0, H = 0, narrow = false, dpr = 1, nodes = [], links = [], hover = null, drag = null, alpha = 1, visible = false;
   var P = { rep: 16000, len: 190, obsBoost: 4 };
+
+  // Layout must not depend on style.css being fresh (stale caches would otherwise
+  // let the canvas feed its own size back into layout and grow without bound).
+  if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
+  root.style.overflow = 'hidden';
+  if (root.clientHeight < 200) root.style.height = (window.innerWidth < 769 ? 640 : 680) + 'px';
+  cv.style.position = 'absolute'; cv.style.left = '0'; cv.style.top = '0';
+  cv.style.width = '100%'; cv.style.height = '100%'; cv.style.display = 'block';
 
   function build() {
     var idx = {}, add = function (label, type) {
@@ -44,8 +52,8 @@
   function rad(n) { return 4 + Math.sqrt(n.deg) * 1.73; }
 
   function resize() {
-    var r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
-    W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; alpha = Math.max(alpha, .3);
+    var r = root.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, Math.min(r.width, 2400)); H = Math.max(1, Math.min(r.height, 1600)); narrow = W < 600; cv.width = W * dpr; cv.height = H * dpr; alpha = Math.max(alpha, .3);
   }
 
   function tick() {
@@ -56,10 +64,10 @@
       for (j = i + 1; j < N; j++) {
         b = nodes[j]; dx = a.x - b.x; dy = a.y - b.y; d2 = dx * dx + dy * dy;
         if (d2 < 1) { dx = Math.random() - .5; dy = Math.random() - .5; d2 = 1; }
-        d = Math.sqrt(d2); f = P.rep * (a.type === 'obs' && b.type === 'obs' ? P.obsBoost : 1) / d2 * alpha; dx /= d; dy /= d;
+        d = Math.sqrt(d2); f = P.rep * (a.type === 'obs' && b.type === 'obs' ? P.obsBoost * (narrow ? 2.5 : 1) : 1) / d2 * alpha; dx /= d; dy /= d;
         a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
       }
-      a.vx -= a.x * .004 * alpha; a.vy -= a.y * .008 * alpha;   // weaker horizontal pull -> wider layout
+      a.vx -= a.x * (narrow ? .02 : .004) * alpha; a.vy -= a.y * (narrow ? .003 : .008) * alpha;   // weaker horizontal pull -> wider layout
     }
     links.forEach(function (l) {
       var dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, d = Math.hypot(dx, dy) || 1, f = (d - P.len) * .18 * alpha;
@@ -75,7 +83,7 @@
   function scale() {
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     nodes.forEach(function (n) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); });
-    var w = Math.max(x1 - x0, 60) + 220, h = Math.max(y1 - y0, 60) + 90;
+    var w = Math.max(x1 - x0, 60) + (narrow ? 170 : 220), h = Math.max(y1 - y0, 60) + 90;
     var k = Math.min(1.6, W / w, H / h);
     return { k: k, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
   }
@@ -103,6 +111,7 @@
       var dim = nb && nb.indexOf(n) < 0, r = rad(n), o = n.type === 'obs';
       ctx.globalAlpha = dim ? .2 : 1; ctx.fillStyle = n.type === 'phys' ? cPhys : o ? cObs : cMeth;
       ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 7); ctx.fill();
+      if (narrow && !o && !(nb && !dim)) return;
       ctx.font = (o ? '600 ' + Math.max(14, 15 / T.k) : Math.max(11, 11.5 / T.k)) + 'px ' + fam;
       ctx.fillStyle = o ? cText : cSub; ctx.fillText(n.label, n.x, n.y + r + 3);
     });
@@ -120,13 +129,13 @@
     nodes.forEach(function (n) { var d = Math.hypot(n.x - w.x, n.y - w.y); if (d < rad(n) + 5 && d < bd) { best = n; bd = d; } });
     return best;
   }
-  cv.addEventListener('pointerdown', function (e) { var n = pick(e); if (n) { drag = n; cv.setPointerCapture(e.pointerId); alpha = Math.max(alpha, .4); } });
+  cv.addEventListener('pointerdown', function (e) { var n = pick(e); hover = n; if (n) { drag = n; cv.setPointerCapture(e.pointerId); alpha = Math.max(alpha, .4); } });
   cv.addEventListener('pointermove', function (e) {
     if (drag) { var w = toWorld(e); drag.x = w.x; drag.y = w.y; alpha = Math.max(alpha, .3); }
     else { hover = pick(e); cv.style.cursor = hover ? 'pointer' : 'default'; }
   });
   cv.addEventListener('pointerup', function () { drag = null; });
-  cv.addEventListener('pointerleave', function () { if (!drag) hover = null; });
+  cv.addEventListener('pointerleave', function (e) { if (!drag && e.pointerType === 'mouse') hover = null; });
   cv.addEventListener('touchmove', function (e) { if (drag) e.preventDefault(); }, { passive: false });
 
   build(); resize();
